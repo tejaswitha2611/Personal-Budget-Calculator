@@ -34,7 +34,7 @@
         <div><h1 id="page-title">Financial overview</h1><p id="page-subtitle">Track your money and make room for your goals.</p></div>
         <a class="button secondary" id="export-top" href="/api/export">↓ Export CSV</a>
       </div>
-      {% if public_demo %}<section class="demo-banner"><div><strong>Interactive portfolio demo</strong><p>Sample records are fictional. Try all features, but never enter real financial information. This session may reset if the tab closes or the site is updated.</p></div><button class="button secondary" id="reset-public-demo-main">Reset demo</button></section>{% endif %}
+      {% if public_demo %}<section class="demo-banner"><div><strong>Interactive portfolio demo</strong><p>Sample records are fictional. Reset demo to clear all records and start from zero. Use fictional information only; your edits stay in this tab session.</p></div><button class="button secondary" id="reset-public-demo-main">Reset demo</button></section>{% endif %}
       <div id="notification" role="status" class="notification" hidden></div>
       <section id="demo-banner" class="demo-banner" hidden><div><strong>Get to know your dashboard</strong><p>Add fictional sample transactions, budgets, schedules and goals to explore the app, or start with your own records.</p></div><button class="button secondary" id="load-demo">Load demo data</button></section>
       <div id="content" aria-live="polite"><div class="empty">Loading your workspace…</div></div>
@@ -53,6 +53,6 @@
     <div class="dialog-actions"><button type="button" class="button secondary" id="cancel-delete">Cancel</button><button class="button danger" id="confirm-delete">Delete</button></div>
   </dialog>
   <script id="category-data" type="application/json">{{ categories|tojson }}</script>
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='empty-reset-1') }}" defer></script>
 </body>
 </html>

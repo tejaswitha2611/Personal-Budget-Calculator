@@ -89,7 +89,7 @@ so the updated variable takes effect.
 - Add a fictional transaction, refresh, and confirm it remains in that tab.
 - Open a fresh browser session and confirm it does not share the edit.
 - Open Analytics and try the forecast, recurring entries, and CSV export.
-- Use Reset demo to restore the samples.
+- Use Reset demo, confirm the warning, and verify income, expenses, net balance, budgets, goals and recurring records are cleared. Refresh to confirm the demo remains empty. Use Load demo data if you want the fictional samples again.
 
 Share the actual production URL in the resume (Live Demo link).
 Your laptop does not need to stay running.

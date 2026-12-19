@@ -17,7 +17,7 @@ must be configured as a Vercel environment variable. The snapshot is
 signed, not encrypted, and only intended for fictional data. Reloads
 retain data within the tab; closing the tab or rotating the key can reset
 it. No external database service is needed. There is a 512 KiB database
-size limit and an explicit reset button. CSV and SQLite exports remain
+size limit and a Reset demo button that clears the tab to an empty dashboard. Use Load demo data to bring back fictional examples. CSV and SQLite exports remain
 available. Vercel's actual deployment has not been verified in this package.
 
 ## Run on Windows in VS Code (private local version)

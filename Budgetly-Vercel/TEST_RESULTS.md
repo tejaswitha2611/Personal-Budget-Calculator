@@ -1,12 +1,13 @@
-# Test evidence
+# Test evidence — empty reset revision
 
 - Original core regression suite: 20 passing tests.
-- Vercel public-demo backend suite: 8 passing tests (fictional seed, forecasts,
-  tamper protection, route validation, isolated visitors, simulated cold start,
-  CSV/SQLite downloads, goals/budgets/recurring/CSV operations, missing config,
-  and failed mutation preserving prior state).
+- Public-demo backend suite: 11 passing tests, including original coverage and
+  clearing all tables, retaining the empty snapshot across a fresh server
+  instance, entering new transactions, optionally loading samples again,
+  recovering an invalid snapshot, and not touching the private local database.
 - JavaScript syntax: node --check passed.
-- Python syntax and imports: checked via the test suite.
-- Full browser smoke test: attempted, but the installed Chromium launcher had
-  no browser executable. Browser test and live Vercel deployment remain to be
-  performed using the checklist in VERCEL_SETUP.md.
+- Frontend integration: both reset buttons and cancel behavior, zero-value
+  dashboard rendering, simulated page reload, and entry after reset passed
+  using the actual app.js and a DOM stub against a locally running Flask server.
+- A real browser verified the previous deployment before this revision; a live
+  browser test of the new revision requires committing to GitHub and redeploying.

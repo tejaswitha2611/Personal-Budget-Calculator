@@ -6,7 +6,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 from app import app, create_app, CATEGORIES
-from public_demo import create_public_demo, sign_snapshot
+from public_demo import create_public_demo, sign_snapshot, verify_snapshot
 
 SECRET = "test-only" * 8
 
@@ -90,6 +90,60 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(self.ok("POST","/api/import/preview",{"csv":csv})["data"]["valid"],1)
         self.assertEqual(self.ok("POST","/api/import",{"csv":csv})["data"]["imported"],1)
         self.assertTrue(any(t["title"]=="Demo coffee" for t in self.dash()["transactions"]))
+
+    def test_reset_clears_all_tables_and_persists_across_requests(self):
+        original = self.dash()
+        self.ok("POST", "/api/transactions", {"title":"Custom expense","kind":"expense",
+                "amount":123,"category":"Shopping","day":date.today().isoformat()})
+        self.ok("POST", "/api/recurring/post", {})
+        old_snapshot = self.snapshot
+
+        result = self.ok("POST", "/api/reset-demo")
+        self.assertTrue(result["data"]["ok"])
+        reset_snapshot = self.snapshot
+        self.assertNotEqual(old_snapshot, reset_snapshot)
+        d = self.dash()
+        self.assertEqual(d["summary"], {"income":0,"expenses":0,"balance":0})
+        self.assertTrue(d["empty"])
+        self.assertTrue(d["can_seed"])
+        for k in ("transactions","goals","budgets","recurring"):
+            self.assertEqual(d[k], [], k)
+        self.assertEqual(d["learned_categories"],0)
+        self.assertTrue(all(value == 0 for value in d["categories"].values()))
+        self.assertTrue(all(m["income"] == m["expenses"] == 0 for m in d["trend"]))
+        self.assertIsNone(d["advanced_forecast"]["estimate"])
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder)/"empty.db"
+            p.write_bytes(verify_snapshot(reset_snapshot, SECRET.encode()))
+            with sqlite3.connect(p) as conn:
+                for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
+                    self.assertEqual(conn.execute('SELECT COUNT(*) FROM "'+table+'"').fetchone()[0],0,table)
+
+        cold = create_public_demo(create_app, CATEGORIES, {"TESTING":True,"DEMO_SECRET":SECRET}).test_client()
+        self.assertTrue(self.call("GET","/api/dashboard?month="+self.month,client=cold).get_json()["data"]["empty"])
+        # Another visitor's seed and earlier signed snapshots still work.
+        self.assertGreater(self.call("GET","/api/dashboard",client=cold,snapshot=None).get_json()["data"]["summary"]["income"],0)
+        self.assertGreater(self.call("GET","/api/dashboard",client=cold,snapshot=old_snapshot).get_json()["data"]["summary"]["expenses"],0)
+
+        self.ok("POST","/api/transactions",{"title":"New income","kind":"income","amount":2500,"category":"Auto","day":date.today().isoformat()})
+        self.assertEqual(self.dash()["summary"],{"income":250000,"expenses":0,"balance":250000})
+
+    def test_reset_recovers_invalid_token_and_can_load_examples(self):
+        r = self.call("POST","/api/reset-demo",snapshot="invalid-old-token")
+        self.assertEqual(r.status_code,200)
+        self.snapshot = r.get_json()["snapshot"]
+        self.assertTrue(self.dash()["empty"])
+        self.ok("POST","/api/demo")
+        self.assertGreater(self.dash()["summary"]["income"],0)
+
+    def test_reset_does_not_modify_private_database(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/"private.db"
+            local=create_app({"DATABASE":str(p),"TESTING":True}).test_client()
+            local.post("/api/transactions",json={"title":"Private test","kind":"income","amount":500,"category":"Auto","day":date.today().isoformat()})
+            initial=p.read_bytes()
+            self.ok("POST","/api/reset-demo")
+            self.assertEqual(p.read_bytes(),initial)
 
     def test_missing_secret(self):
         c = create_public_demo(create_app, CATEGORIES, {"TESTING":True, "DEMO_SECRET":""}).test_client()

@@ -15,7 +15,8 @@ MAX_TOKEN = ((MAX_DB + 2) // 3) * 4 + 65
 ALLOWED = {
     "GET": {"/api/dashboard", "/api/export", "/api/backup", "/api/import/template"},
     "POST": {"/api/transactions", "/api/budgets", "/api/goals", "/api/demo",
-             "/api/recurring", "/api/recurring/post", "/api/import", "/api/import/preview"},
+             "/api/recurring", "/api/recurring/post", "/api/import", "/api/import/preview",
+             "/api/reset-demo"},
     "PUT": set(),
     "DELETE": {"/api/budgets"},
 }
@@ -86,6 +87,18 @@ def create_public_demo(core_factory, categories, config=None):
         if (parsed.scheme or parsed.netloc or parsed.fragment or
                 (parsed.path not in ALLOWED[method] and not (method in {"PUT", "DELETE"} and ITEM.fullmatch(parsed.path)))):
             return jsonify(error="Invalid demo operation."), 400
+
+        # Reset discards only the requesting browser's fictional snapshot.
+        # Start with a brand-new schema without seeding any sample records.
+        # An expired or invalid prior token must not prevent recovery.
+        if method == "POST" and parsed.path == "/api/reset-demo":
+            with tempfile.TemporaryDirectory(prefix="budgetly-reset-") as folder:
+                db_path = Path(folder) / "demo.db"
+                core_factory({"DATABASE": str(db_path), "TESTING": False})
+                raw = db_path.read_bytes()
+                if len(raw) > MAX_DB:
+                    return jsonify(error="Could not initialize an empty demo."), 500
+                return jsonify(data={"ok": True}, snapshot=sign_snapshot(raw, secret))
 
         token = body.get("snapshot")
         try:

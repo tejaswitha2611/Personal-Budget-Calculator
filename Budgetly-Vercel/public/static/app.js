@@ -35,7 +35,7 @@ try{if(isPublicDemo)demoSnapshot=sessionStorage.getItem(DEMO_KEY);}catch(_){}
 function demoRequest(path,method="GET",body){
  const run=async()=>{
   const res=await fetch("/demo-api",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-    body:JSON.stringify({path,method,body,snapshot:demoSnapshot})});
+    body:JSON.stringify({path,method,body,snapshot:path==="/api/reset-demo"?null:demoSnapshot})});
   const data=await res.json().catch(()=>({error:"Unexpected demo server response."}));
   if(!res.ok)throw new Error(data.error||"Demo request failed. Try again.");
   if(typeof data.snapshot!=="string")throw new Error("Missing demo state.");
@@ -89,7 +89,7 @@ function statistic(title, value, foot, icon, cls=""){
   return '<article class="stat '+cls+'"><div class="stat-top">'+esc(title)+'<span class="stat-icon" aria-hidden="true">'+icon+'</span></div><div class="stat-value">'+esc(value)+'</div><div class="stat-foot">'+esc(foot)+'</div></article>';
 }
 function statGrid(s){
- const rate=s.income>0 ? (s.balance/s.income*100).toFixed(1)+"%" : "—";
+ const rate=s.income>0 ? (s.balance/s.income*100).toFixed(1)+"%" : (s.expenses===0 ? "0.0%" : "—");
  return '<div class="stat-grid">'+statistic("Total income",money(s.income),"Recorded income · "+prettyMonth(state.month),"↙")+statistic("Total expenses",money(s.expenses),"Recorded spending · "+prettyMonth(state.month),"↗","expense")+statistic("Net balance",money(s.balance),"Income minus expenses","≈","balance")+statistic("Savings rate",rate,s.income>0?"Net balance / income":"Add income to calculate","%")+'</div>';
 }
 function trendChart(trend){
@@ -355,10 +355,28 @@ async function commitImport(){
 }
 document.addEventListener("change",e=>{if(e.target.id==="csv-file"){importContent=null;$("#import-result").innerHTML="";}});
 if(isPublicDemo){
-  const reset=()=>{
-    if(!window.confirm("Reset this demo to its fictional sample data? Your demo edits will be discarded."))return;
-    demoQueue=demoQueue.then(()=>{demoSnapshot=null;try{sessionStorage.removeItem(DEMO_KEY);}catch(_){};});
-    refresh();
+  let resetting=false;
+  const reset=async()=>{
+    if(resetting||!window.confirm("Clear all transactions, budgets, savings goals and recurring schedules in this demo? This cannot be undone."))return;
+    resetting=true;
+    const buttons=[$("#reset-public-demo"),$("#reset-public-demo-main"),$("#add-transaction")];
+    const labels=buttons.slice(0,2).map(b=>b.textContent);
+    buttons.forEach(b=>b.disabled=true);
+    buttons.slice(0,2).forEach(b=>b.textContent="Resetting…");
+    ++requestId;
+    try{
+      await demoRequest("/api/reset-demo","POST");
+      state.data=null;state.query="";state.kind="all";state.category="all";state.period="month";
+      state.month=currentMonth;state.selectedDay=today;$("#month").value=state.month;
+      navigate("overview");
+      await refresh();
+      if(state.data)notify("Demo cleared. Add your first transaction or load fictional sample data.");
+    }catch(error){notify(error.message,true);}
+    finally{
+      resetting=false;
+      buttons.slice(0,2).forEach((b,i)=>b.textContent=labels[i]);
+      buttons.forEach(b=>b.disabled=false);
+    }
   };
   $("#reset-public-demo").addEventListener("click",reset);
   $("#reset-public-demo-main").addEventListener("click",reset);
