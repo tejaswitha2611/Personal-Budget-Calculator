@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Budgetly Pro — Personal Finance Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body{% if public_demo %} data-public-demo="true"{% endif %}>
+  <aside class="sidebar">
+    <a href="#overview" class="brand"><span class="brand-mark">b.</span><div>budgetly pro<span>PERSONAL FINANCE</span></div></a>
+    <nav aria-label="Main navigation">
+      <div class="nav-label">WORKSPACE</div>
+      <button class="nav-link active" data-view="overview"><span>▦</span> Overview</button>
+      <button class="nav-link" data-view="transactions"><span>⇄</span> Transactions</button>
+      <button class="nav-link" data-view="budgets"><span>◫</span> Budgets</button>
+      <button class="nav-link" data-view="goals"><span>◎</span> Savings goals</button>
+      <button class="nav-link" data-view="recurring"><span>⟳</span> Recurring</button>
+      <button class="nav-link" data-view="reports"><span>↗</span> Analytics</button>
+      <button class="nav-link" data-view="data"><span>⇩</span> Import & backup</button>
+    </nav>
+    <div class="sidebar-footer">{% if public_demo %}<div class="local-indicator"><i></i> Public demo</div><p>Fictional records only. Changes stay in this tab session.</p><button class="button secondary small" id="reset-public-demo">Reset demo</button>{% else %}<div class="local-indicator"><i></i> Local workspace</div><p>Private SQLite workspace. Export backups whenever needed.</p>{% endif %}</div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb">Personal workspace <span>/</span> <strong id="crumb">Overview</strong></div>
+      <div class="header-controls">
+        <label class="month-control"><span>Period</span><input id="month" type="month" aria-label="Selected month"></label>
+        <button class="button primary" id="add-transaction">＋ <span>Add transaction</span></button>
+      </div>
+    </header>
+    <main>
+      <div class="page-intro">
+        <div><h1 id="page-title">Financial overview</h1><p id="page-subtitle">Track your money and make room for your goals.</p></div>
+        <a class="button secondary" id="export-top" href="/api/export">↓ Export CSV</a>
+      </div>
+      {% if public_demo %}<section class="demo-banner"><div><strong>Interactive portfolio demo</strong><p>Sample records are fictional. Try all features, but never enter real financial information. This session may reset if the tab closes or the site is updated.</p></div><button class="button secondary" id="reset-public-demo-main">Reset demo</button></section>{% endif %}
+      <div id="notification" role="status" class="notification" hidden></div>
+      <section id="demo-banner" class="demo-banner" hidden><div><strong>Get to know your dashboard</strong><p>Add fictional sample transactions, budgets, schedules and goals to explore the app, or start with your own records.</p></div><button class="button secondary" id="load-demo">Load demo data</button></section>
+      <div id="content" aria-live="polite"><div class="empty">Loading your workspace…</div></div>
+    </main>
+  </div>
+  <dialog id="editor">
+    <form id="editor-form">
+      <div class="dialog-head"><div><h2 id="editor-title"></h2><p id="editor-subtitle"></p></div><button class="icon-btn close" type="button" id="close-dialog" aria-label="Close">×</button></div>
+      <div id="form-fields" class="form-fields"></div>
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" id="cancel-dialog">Cancel</button><button type="submit" class="button primary" id="save-dialog">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog">
+    <div class="dialog-head"><div><h2>Delete record?</h2><p id="confirm-text">This action cannot be undone.</p></div></div>
+    <div class="dialog-actions"><button type="button" class="button secondary" id="cancel-delete">Cancel</button><button class="button danger" id="confirm-delete">Delete</button></div>
+  </dialog>
+  <script id="category-data" type="application/json">{{ categories|tojson }}</script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
